@@ -1,0 +1,436 @@
+<head>
+<meta charset="UTF-8">
+<title>Staff Panel</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:linear-gradient(135deg,#0b1320,#0f213a);
+color:white;
+}
+
+.container{
+width:1100px;
+margin:auto;
+margin-top:40px;
+}
+
+.card{
+background:#16263d;
+padding:20px;
+border-radius:10px;
+margin-bottom:20px;
+}
+
+input,textarea,select{
+width:100%;
+padding:10px;
+margin-top:5px;
+margin-bottom:15px;
+border:none;
+border-radius:6px;
+background:#0d1b2f;
+color:white;
+}
+
+label{
+font-size:14px;
+}
+
+button{
+background:#2563eb;
+border:none;
+padding:10px 20px;
+border-radius:8px;
+color:white;
+cursor:pointer;
+}
+
+.nav{
+display:flex;
+gap:10px;
+margin-bottom:20px;
+}
+
+.hidden{
+display:none;
+}
+
+.report{
+background:#0e1c30;
+padding:15px;
+border-radius:8px;
+margin-top:10px;
+}
+
+.profileHeader{
+background:#0e1b30;
+padding:25px;
+border-radius:10px;
+display:flex;
+align-items:center;
+gap:20px;
+}
+
+.avatar{
+width:90px;
+height:90px;
+border-radius:50%;
+border:3px solid #10b981;
+}
+
+.status{
+padding:5px 15px;
+border-radius:20px;
+display:inline-block;
+margin-top:10px;
+background:#10b981;
+}
+
+.inactive{
+background:#ef4444;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Staff Panel</h1>
+
+<div id="auth">
+
+<div class="card">
+
+<h2>Creare cont</h2>
+
+<label>Nume</label>
+<input id="regName">
+
+<label>Email</label>
+<input id="regEmail">
+
+<label>Parola</label>
+<input id="regPass" type="password">
+
+<button onclick="register()">Creaza cont</button>
+
+</div>
+
+<div class="card">
+
+<h2>Login</h2>
+
+<label>Email</label>
+<input id="loginEmail">
+
+<label>Parola</label>
+<input id="loginPass" type="password">
+
+<button onclick="login()">Login</button>
+
+</div>
+
+</div>
+
+
+<div id="panel" class="hidden">
+
+<div class="nav">
+<button onclick="showPage('form')">Raport</button>
+<button onclick="showPage('profile')">Profil</button>
+<button onclick="showPage('allaccounts')">Toate conturile</button>
+<button onclick="logout()">Logout</button>
+</div>
+
+
+<div id="formPage">
+
+<div class="card">
+
+<h2>Raport Saptamanal</h2>
+
+<label>Nume</label>
+<input id="nume" disabled>
+
+<label>Data raport</label>
+<input type="date" id="data">
+
+<label>Ora intrare</label>
+<input type="time" id="oraIntrare">
+
+<label>Ora terminare</label>
+<input type="time" id="oraTerminare">
+
+<label>Ce ai facut</label>
+<textarea id="ceAiFacut"></textarea>
+
+<label>Cu ce ajuta</label>
+<textarea id="ajutor"></textarea>
+
+<label>Accepti sanctionarea daca nu faci raport?</label>
+<select id="sanction">
+<option>Da</option>
+<option>Nu</option>
+</select>
+
+<label>Accepti sanctionarea daca completezi aiurea?</label>
+<select id="afara">
+<option>Da</option>
+<option>Nu</option>
+</select>
+
+<label>Coordonator</label>
+<input id="coordonator">
+
+<button onclick="saveReport()">Salveaza raport</button>
+
+</div>
+
+<div class="card">
+
+<h3>Rapoartele tale</h3>
+<div id="reports"></div>
+
+</div>
+
+</div>
+
+
+<div id="profilePage" class="hidden">
+
+<div class="profileHeader">
+
+<img class="avatar" src="logo.png">
+
+<div>
+<h2 id="pName"></h2>
+<div id="pStatus"></div>
+</div>
+
+</div>
+
+<br>
+
+<div class="card">
+
+<p>Nume: <span id="infoName"></span></p>
+<p>Email: <span id="infoEmail"></span></p>
+<p>Formulare completate: <span id="infoReports"></span></p>
+
+</div>
+
+</div>
+
+
+<div id="allaccountsPage" class="hidden">
+
+<div class="card">
+
+<h2>Toate conturile staff</h2>
+
+<div id="allAccounts"></div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<script>
+
+let currentUser=null
+
+
+function cleanGhostAccounts() {
+    let users = JSON.parse(localStorage.getItem("users") || "[]");
+    users = users.filter(u => u.name && u.email && u.pass);
+    localStorage.setItem("users", JSON.stringify(users));
+}
+
+
+function register(){
+
+    let name = regName.value.trim();
+    let email = regEmail.value.trim();
+    let pass = regPass.value.trim();
+
+    if(!name || !email || !pass){
+        alert("Completează toate câmpurile!");
+        return;
+    }
+
+    let users = JSON.parse(localStorage.getItem("users")||"[]");
+
+
+    if(users.some(u => u.email === email)){
+        alert("Email deja folosit!");
+        return;
+    }
+
+    users.push({name, email, pass, reports: []});
+    localStorage.setItem("users", JSON.stringify(users));
+
+    alert("Cont creat!");
+}
+
+
+function login(){
+
+    let users=JSON.parse(localStorage.getItem("users")||"[]");
+
+    let user=users.find(u=>u.email===loginEmail.value && u.pass===loginPass.value);
+
+    if(!user){
+        alert("Date incorecte");
+        return;
+    }
+
+    currentUser=user.email;
+    localStorage.setItem("currentUser",user.email);
+
+    loadPanel();
+}
+
+
+function logout(){
+    localStorage.removeItem("currentUser");
+    location.reload();
+}
+
+
+function loadPanel(){
+
+    auth.classList.add("hidden");
+    panel.classList.remove("hidden");
+
+    let users=JSON.parse(localStorage.getItem("users"));
+    let user=users.find(u=>u.email===currentUser);
+
+    nume.value=user.name;
+
+    showReports();
+    loadProfile();
+}
+
+
+function showPage(page){
+
+    formPage.classList.add("hidden");
+    profilePage.classList.add("hidden");
+    allaccountsPage.classList.add("hidden");
+
+    if(page==="form") formPage.classList.remove("hidden");
+    if(page==="profile") profilePage.classList.remove("hidden");
+    if(page==="allaccounts"){
+        allaccountsPage.classList.remove("hidden");
+        showAllAccounts();
+    }
+}
+
+
+function saveReport(){
+
+    let users=JSON.parse(localStorage.getItem("users"));
+    let user=users.find(u=>u.email===currentUser);
+
+    let report={
+        data:data.value,
+        oraIntrare:oraIntrare.value,
+        oraTerminare:oraTerminare.value,
+        ceAiFacut:ceAiFacut.value,
+        ajutor:ajutor.value,
+        coordonator:coordonator.value
+    }
+
+    user.reports.push(report);
+    localStorage.setItem("users",JSON.stringify(users));
+
+    showReports();
+    loadProfile();
+
+    alert("Raport salvat!");
+}
+
+
+function showReports(){
+
+    let users=JSON.parse(localStorage.getItem("users"));
+    let user=users.find(u=>u.email===currentUser);
+
+    reports.innerHTML="";
+
+    user.reports.forEach(r=>{
+        reports.innerHTML+=`
+        <div class="report">
+            <b>Data:</b> ${r.data}<br>
+            <b>Ora:</b> ${r.oraIntrare} - ${r.oraTerminare}<br>
+            <b>Activitate:</b><br>
+            ${r.ceAiFacut}
+        </div>
+        `;
+    });
+}
+
+
+function loadProfile(){
+
+    let users=JSON.parse(localStorage.getItem("users"));
+    let user=users.find(u=>u.email===currentUser);
+
+    pName.innerText=user.name;
+    infoName.innerText=user.name;
+    infoEmail.innerText=user.email;
+    infoReports.innerText=user.reports.length;
+
+    let active=user.reports.length>=1;
+    pStatus.innerHTML=active?'<span class="status">ACTIV</span>':'<span class="status inactive">INACTIV</span>';
+}
+
+
+function showAllAccounts(){
+
+    let users=JSON.parse(localStorage.getItem("users")||"[]");
+
+    allAccounts.innerHTML="";
+
+    if(users.length===0){
+        allAccounts.innerHTML="<p>Nu exista conturi.</p>";
+        return;
+    }
+
+    users.forEach(u=>{
+        let total = u.reports ? u.reports.length : 0;
+        allAccounts.innerHTML+=`
+        <div class="report">
+            <b>Nume:</b> ${u.name}<br>
+            <b>Email:</b> ${u.email}<br>
+            <b>Formulare completate:</b> ${total}
+        </div>
+        `;
+    });
+}
+
+
+window.onload=function(){
+
+    cleanGhostAccounts(); 
+
+    let user=localStorage.getItem("currentUser");
+    if(user){
+        currentUser=user;
+        loadPanel();
+    }
+
+}
+
+</script>
+
+</body>
